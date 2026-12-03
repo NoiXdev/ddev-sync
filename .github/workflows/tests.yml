@@ -1,4 +1,7 @@
-name: Add-on
+# `tests`, and not a name that says more: DDEV's add-on monitoring looks for a
+# workflow called exactly that, and opens an issue on an add-on without one.
+# The file is `tests.yml` because that is where its messages link to.
+name: tests
 
 on:
   # Every branch, as in ci.yaml, and for the same reason. The branch filter is
@@ -10,6 +13,11 @@ on:
   push:
     branches: ["**"]
   pull_request:
+  # DDEV releases without a commit here, and one can break the add-on: v1.25.5
+  # moved its ssh agent to another socket, and nothing ran to notice. Off the
+  # hour for the reason nightly.yaml gives.
+  schedule:
+    - cron: "43 4 * * *"
   workflow_dispatch:
 
 permissions:
@@ -21,8 +29,15 @@ concurrency:
 
 jobs:
   bats:
-    name: Install, use and remove
+    name: Install, use and remove (DDEV ${{ matrix.ddev }})
     runs-on: ubuntu-latest
+    strategy:
+      # What breaks on `head` says nothing about the released DDEV, and the
+      # other way round, so neither cancels the other.
+      fail-fast: false
+      matrix:
+        # `head` is the next release, so a break shows before users have it.
+        ddev: [latest, head]
     # A stuck `ddev start` would otherwise hold the runner for the default six
     # hours.
     timeout-minutes: 20
@@ -36,6 +51,7 @@ jobs:
       - name: Install DDEV
         uses: ddev/github-action-setup-ddev@v1
         with:
+          version: ${{ matrix.ddev }}
           autostart: false
 
       # The setup action runs `ddev config global --omit-containers=

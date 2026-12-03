@@ -244,7 +244,7 @@ entries_in() {
   # remote. `doctor` probes the docker socket inside its web-container check,
   # so there is no row of its own for it, and an OK there means the socket is
   # mounted, usable by the developer's uid and able to reach the web container.
-  # The agent row is a filesystem check on the forwarded agent socket; it needs
+  # The agent row connects to the forwarded agent socket and asks it nothing; it needs
   # no key to be loaded, so this test never runs `ddev auth ssh`.
   #
   # `--target` is named rather than left to the engine's own choice because the
