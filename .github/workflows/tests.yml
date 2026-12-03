@@ -44,12 +44,14 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # DDEV's own setup action; `v1` is its floating major tag (v1.12.1 when
-      # this was written). `autostart: false` because the default is to run
-      # `ddev start` in the checkout, which is not a DDEV project: the suite
-      # creates its own project in a temporary directory.
+      # DDEV's own setup action, at a commit of its main branch: `v1` (v1.12.1
+      # when this was written) does not know `head` and asks for a release
+      # called `vhead`. Go back to the tag once a release carries it.
+      # `autostart: false` because the default is to run `ddev start` in the
+      # checkout, which is not a DDEV project: the suite creates its own
+      # project in a temporary directory.
       - name: Install DDEV
-        uses: ddev/github-action-setup-ddev@v1
+        uses: ddev/github-action-setup-ddev@798b95fd35b9eb13080a2b598d8827f8951d935e
         with:
           version: ${{ matrix.ddev }}
           autostart: false
