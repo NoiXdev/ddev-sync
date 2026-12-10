@@ -1,3 +1,10 @@
+## [0.1.0-rc.9](https://github.com/NoiXdev/ddev-sync/compare/v0.1.0-rc.8...v0.1.0-rc.9) (2026-12-10)
+
+
+### Features
+
+* **files:** skip a files path marked optional that the remote does not have ([88dde9d](https://github.com/NoiXdev/ddev-sync/commit/88dde9dcb27944beed2ad091f2482e4fd7b5f467))
+
 ## [0.1.0-rc.8](https://github.com/NoiXdev/ddev-sync/compare/v0.1.0-rc.7...v0.1.0-rc.8) (2026-11-24)
 
 
