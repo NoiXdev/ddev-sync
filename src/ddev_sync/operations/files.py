@@ -8,6 +8,11 @@ from typing import Any
 from ddev_sync.operations.base import ExecutionContext, OperationError
 from ddev_sync.transport.ssh import rsync_pull_command
 
+# Where preflight leaves the optional remotes it found missing, for the files
+# step to skip. Preflight already asked the remote in one round trip, so the
+# step asks nothing again.
+MISSING_OPTIONAL_CACHE_KEY = "files.missing_optional"
+
 
 @dataclass(frozen=True)
 class FilePair:
@@ -16,6 +21,10 @@ class FilePair:
     remote: str
     local: Path
     delete: bool
+    # A directory a project of this kind may or may not have, such as TYPO3's
+    # legacy `public/uploads/`: when the remote lacks it, the sync skips it
+    # instead of refusing to start.
+    optional: bool = False
 
 
 def validate_path_pairs(context: ExecutionContext) -> list[FilePair]:
@@ -39,6 +48,7 @@ def _pair(context: ExecutionContext, entry: Mapping[str, Any]) -> FilePair:
         remote=context.remote_data(str(remote)),
         local=context.local(str(local)),
         delete=bool(entry.get("delete", False)),
+        optional=entry.get("optional") is True,
     )
 
 
@@ -48,6 +58,9 @@ class FilesRsyncOperation:
     def execute(self, context: ExecutionContext, params: Mapping[str, Any]) -> None:
         """Transfer the directory described by `params`."""
         pair = _pair(context, params)
+        if pair.optional and pair.remote in context.cache.get(MISSING_OPTIONAL_CACHE_KEY, ()):
+            context.progress(f"skipped {pair.remote}: optional, and the remote does not have it")
+            return
         pair.local.mkdir(parents=True, exist_ok=True)
         argv = rsync_pull_command(
             context.target,

@@ -41,7 +41,7 @@ from ddev_sync.operations.database import (
 )
 from ddev_sync.operations.env_pull import check_pull
 from ddev_sync.operations.fake import parse_columns
-from ddev_sync.operations.files import validate_path_pairs
+from ddev_sync.operations.files import MISSING_OPTIONAL_CACHE_KEY, validate_path_pairs
 from ddev_sync.operations.sanitize import SanitizeRule, active_rules
 from ddev_sync.transport.agent import answers
 from ddev_sync.transport.container import web_command
@@ -261,8 +261,13 @@ class PreflightOperation:
         finding this out stops the run with production data already local and
         unsanitized. One round trip for all of them. Only a line naming a path
         counts as missing, so a login banner on stdout cannot refuse a run.
+
+        An entry marked `optional` that is missing does not refuse the run: it
+        is named in a progress line and left in the context's cache, where the
+        files step finds it and skips it.
         """
-        remotes = [pair.remote for pair in validate_path_pairs(context)]
+        pairs = validate_path_pairs(context)
+        remotes = [pair.remote for pair in pairs]
         if not remotes:
             return
         context.progress("checking the paths the files step pulls")
@@ -275,7 +280,11 @@ class PreflightOperation:
                 f"could not check the paths the files step pulls: {result.failure_detail()}"
             )
         reported = set(result.stdout.splitlines())
-        missing = [remote for remote in remotes if remote in reported]
+        skipped = {pair.remote for pair in pairs if pair.optional and pair.remote in reported}
+        for remote in sorted(skipped):
+            context.progress(f"skipping {remote}: optional, and the remote does not have it")
+        context.cache[MISSING_OPTIONAL_CACHE_KEY] = frozenset(skipped)
+        missing = [pair.remote for pair in pairs if not pair.optional and pair.remote in reported]
         if missing:
             raise OperationError(
                 f"the files step pulls {', '.join(missing)}, which the remote does not have. "

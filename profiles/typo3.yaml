@@ -51,7 +51,9 @@ database:
 files:
   paths:
     - { remote: "public/fileadmin/", local: "public/fileadmin/" }
-    - { remote: "public/uploads/", local: "public/uploads/" }
+    # A legacy directory most newer installs no longer have, so its absence
+    # skips it instead of refusing the sync.
+    - { remote: "public/uploads/", local: "public/uploads/", optional: true }
 
 sanitize:
   rules:

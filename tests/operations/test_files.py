@@ -9,7 +9,12 @@ from ddev_sync.config.merge import LayerDoc, merge_layers
 from ddev_sync.config.models import Layout, ResolvedTarget, Stage
 from ddev_sync.ddev.project import DdevProject
 from ddev_sync.operations.base import ExecutionContext, OperationError, PathEscapesProject
-from ddev_sync.operations.files import FilePair, FilesRsyncOperation, validate_path_pairs
+from ddev_sync.operations.files import (
+    MISSING_OPTIONAL_CACHE_KEY,
+    FilePair,
+    FilesRsyncOperation,
+    validate_path_pairs,
+)
 from ddev_sync.transport.fake import FakeCommandRunner
 from ddev_sync.transport.runner import CommandResult
 
@@ -247,3 +252,39 @@ def test_a_failed_passthrough_rsync_does_not_read_stdout_either(tmp_path: Path) 
     with pytest.raises(OperationError) as caught:
         FilesRsyncOperation().execute(context, PAIR)
     assert "link_stat failed" in str(caught.value)
+
+
+_UPLOADS = {"remote": "public/uploads/", "local": "public/uploads/", "optional": True}
+
+
+def test_an_optional_path_preflight_found_missing_is_skipped(tmp_path: Path) -> None:
+    runner = ok_runner()
+    lines: list[str] = []
+    context = replace(make_context(runner, tmp_path), progress=lines.append)
+    context.cache[MISSING_OPTIONAL_CACHE_KEY] = frozenset({"/srv/app/public/uploads/"})
+
+    FilesRsyncOperation().execute(context, _UPLOADS)
+
+    assert runner.calls == []
+    assert not (tmp_path / "public" / "uploads").exists()
+    assert any("skipped /srv/app/public/uploads/" in line for line in lines)
+
+
+def test_an_optional_path_the_remote_has_is_pulled(tmp_path: Path) -> None:
+    runner = ok_runner()
+    context = make_context(runner, tmp_path)
+    context.cache[MISSING_OPTIONAL_CACHE_KEY] = frozenset()
+
+    FilesRsyncOperation().execute(context, _UPLOADS)
+
+    assert runner.calls[0][0] == "rsync"
+
+
+def test_a_required_path_is_pulled_even_if_listed_as_missing(tmp_path: Path) -> None:
+    runner = ok_runner()
+    context = make_context(runner, tmp_path)
+    context.cache[MISSING_OPTIONAL_CACHE_KEY] = frozenset({"/srv/app/public/uploads/"})
+
+    FilesRsyncOperation().execute(context, {**_UPLOADS, "optional": False})
+
+    assert runner.calls[0][0] == "rsync"

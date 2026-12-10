@@ -166,6 +166,18 @@ def test_a_fully_specified_files_path_passes() -> None:
     validate_profile({**MINIMAL, "files": {"paths": [{"remote": "a/", "local": "b/"}]}})
 
 
+def test_an_optional_files_path_passes() -> None:
+    entry = {"remote": "a/", "local": "b/", "optional": True}
+    validate_profile({**MINIMAL, "files": {"paths": [entry]}})
+
+
+def test_optional_must_be_a_boolean() -> None:
+    entry = {"remote": "a/", "local": "b/", "optional": "yes"}
+    with pytest.raises(ProfileError) as caught:
+        validate_profile({**MINIMAL, "files": {"paths": [entry]}})
+    assert "optional" in str(caught.value)
+
+
 def test_sanitize_must_be_a_mapping() -> None:
     with pytest.raises(ProfileError) as caught:
         validate_profile({**MINIMAL, "sanitize": "nope"})

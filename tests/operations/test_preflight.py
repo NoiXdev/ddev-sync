@@ -13,6 +13,7 @@ from ddev_sync.ddev.project import DdevProject
 from ddev_sync.docs import doc_link
 from ddev_sync.operations import preflight
 from ddev_sync.operations.base import ExecutionContext, OperationError, discard_progress
+from ddev_sync.operations.files import MISSING_OPTIONAL_CACHE_KEY
 from ddev_sync.operations.preflight import (
     MIN_FREE_BYTES,
     PreflightOperation,
@@ -1723,6 +1724,55 @@ def test_a_failed_file_path_probe_raises_with_the_reason(tmp_path: Path) -> None
 
     with pytest.raises(OperationError, match="connection lost"):
         PreflightOperation().execute(context, {"files_selected": True})
+
+
+def _context_with_an_optional_path(runner: FakeCommandRunner, root: Path) -> ExecutionContext:
+    return make_context(
+        runner,
+        root,
+        files={
+            "paths": [
+                {"remote": "public/fileadmin/", "local": "public/fileadmin"},
+                {"remote": "public/uploads/", "local": "public/uploads", "optional": True},
+            ]
+        },
+    )
+
+
+def test_a_missing_optional_path_is_skipped_and_left_for_the_files_step(tmp_path: Path) -> None:
+    runner = healthy_runner()
+    runner.script_prefix(["ssh"], stdout="/srv/app/public/uploads/\n")
+    lines: list[str] = []
+    context = dataclasses.replace(
+        _context_with_an_optional_path(runner, tmp_path), progress=lines.append
+    )
+
+    PreflightOperation().execute(context, {"files_selected": True})
+
+    assert context.cache[MISSING_OPTIONAL_CACHE_KEY] == frozenset({"/srv/app/public/uploads/"})
+    assert any("skipping /srv/app/public/uploads/" in line for line in lines)
+
+
+def test_a_missing_required_path_still_refuses_beside_an_optional_one(tmp_path: Path) -> None:
+    runner = healthy_runner()
+    runner.script_prefix(["ssh"], stdout="/srv/app/public/fileadmin/\n/srv/app/public/uploads/\n")
+    context = _context_with_an_optional_path(runner, tmp_path)
+
+    with pytest.raises(OperationError) as caught:
+        PreflightOperation().execute(context, {"files_selected": True})
+
+    assert "/srv/app/public/fileadmin/" in str(caught.value)
+    assert "/srv/app/public/uploads/" not in str(caught.value)
+
+
+def test_an_optional_path_the_remote_has_is_not_skipped(tmp_path: Path) -> None:
+    runner = healthy_runner()
+    runner.script_prefix(["ssh"], stdout="")
+    context = _context_with_an_optional_path(runner, tmp_path)
+
+    PreflightOperation().execute(context, {"files_selected": True})
+
+    assert context.cache[MISSING_OPTIONAL_CACHE_KEY] == frozenset()
 
 
 def test_files_not_selected_does_not_look_for_the_paths(tmp_path: Path) -> None:

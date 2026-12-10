@@ -577,6 +577,8 @@ class _Builder:
             local = f"{preview_local_path(self._project.root, local_suffix)}/"
             delete = bool(mapping.get("delete", False))
             detail = " ".join(rsync_pull_command(self._target, remote, local, delete=delete))
+            if mapping.get("optional") is True:
+                detail = f"{detail}  (optional)"
             entries.append(
                 _Entry(
                     kind=StepKind.FILES_SYNC,

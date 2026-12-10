@@ -103,6 +103,8 @@ def _validate_files(files: Any) -> None:
         for side in ("remote", "local"):
             if not entry.get(side):
                 raise ProfileError(f"files.paths[{position}] is missing {side!r}")
+        if not isinstance(entry.get("optional", False), bool):
+            raise ProfileError(f"files.paths[{position}].optional must be true or false")
 
 
 def _validate_sanitize(sanitize: Any) -> None:

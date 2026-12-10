@@ -114,6 +114,17 @@ def test_a_files_step_shows_the_real_rsync_endpoints() -> None:
     assert "/var/www/html/public/fileadmin/" in step.detail
 
 
+def test_an_optional_files_step_says_so_in_the_plan() -> None:
+    extra = LayerDoc(
+        ".ddev/ddev-sync.yaml",
+        {"files": {"paths": [{"remote": "a/", "local": "a/", "optional": True}]}},
+    )
+    plan = plan_for(["files"], user_layers=[extra])
+    file_steps = [step for step in plan.steps if step.kind is StepKind.FILES_SYNC]
+    assert file_steps[-1].detail.endswith("  (optional)")
+    assert not file_steps[0].detail.endswith("(optional)")
+
+
 def test_a_files_steps_remote_path_is_derived_from_a_plain_targets_data_root() -> None:
     plan = plan_for(["files"], target_layout=Layout.PLAIN)
     step = next(entry for entry in plan.steps if entry.kind is StepKind.FILES_SYNC)
