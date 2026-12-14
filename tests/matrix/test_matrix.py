@@ -640,7 +640,7 @@ def test_drupal_rules_rewrote_users_field_data_not_users(stack: Stack, cell: Cel
 def test_drush_updatedb_applied_the_pending_update(stack: Stack, cell: Cell) -> None:
     # The claim: the profile's `vendor/bin/drush updatedb --yes` runs against
     # the real project and applies what production lacks. The install leaves
-    # one update unapplied (see cells/mxdrupal/install.sh): production's
+    # one update unapplied (see cells/mxdrupal11/install.sh): production's
     # recorded schema version for `matrix_marker` is 10000 while the code
     # carries an update 10001, which creates a table. The profile allows the
     # command to fail and the engine then prints OK, so the table is the only

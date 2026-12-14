@@ -776,7 +776,7 @@ CELLS: tuple[Cell, ...] = (
         remote_packages="mariadb-client|rsync|php83|php83-phar|php83-mbstring|php83-openssl|php83-iconv|php83-ctype",
     ),
     Cell(
-        name="mxdrupal",
+        name="mxdrupal11",
         profile="drupal",
         project_type="drupal",
         docroot="web",
