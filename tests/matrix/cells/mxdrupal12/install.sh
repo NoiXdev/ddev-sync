@@ -2,8 +2,7 @@
 # users_field_data, the table profiles/drupal.yaml declares. drush comes from
 # the project's dependencies. Drush 15 has no `drush` entrypoint of its own:
 # its commands run through Drupal's `vendor/bin/dr`, which is what the
-# profile's `${DRUSH}` resolves to here, and `site:install` / `pm:install`
-# are `install` / `ex:install` there.
+# profile's `${DRUSH}` resolves to here; `pm:install` is `ex:install` there.
 #
 # Pinned to the major, as `mxdrupal11` is to 11: each cell states one
 # version, and the newest stable moving on must not move a cell with it.
@@ -19,12 +18,49 @@ composer create-project --no-interaction --prefer-dist "drupal/recommended-proje
 composer require --no-interaction \
   "drush/drush:15.0.0-rc1" "chi-teck/drupal-code-generator:4.x-dev"
 
-vendor/bin/dr install standard \
-  --db-url=mysql://db:db@ddev-mxdrupal12-db:3306/db \
-  --site-name=matrix \
-  --account-name=installer \
-  --account-pass=Password.1234 \
-  --no-interaction
+# Drush 15 has no `site:install`, and the `install` that `dr` offers is
+# Drupal core's quick-start, which installs onto SQLite only. So the cell calls
+# Drupal's installer itself, with the parameters `drush site:install` used to
+# hand it: a MySQL connection, the `standard` profile, no prompts.
+cp web/sites/default/default.settings.php web/sites/default/settings.php
+cat > /tmp/install-drupal.php <<'PHP'
+<?php
+
+chdir('web');
+$class_loader = require 'autoload.php';
+require_once 'core/includes/install.core.inc';
+$driver = 'Drupal\mysql\Driver\Database\mysql';
+install_drupal($class_loader, [
+  'interactive' => FALSE,
+  'site_path' => 'sites/default',
+  'parameters' => ['profile' => 'standard', 'langcode' => 'en'],
+  'forms' => [
+    'install_settings_form' => [
+      'driver' => $driver,
+      $driver => [
+        'database' => 'db',
+        'username' => 'db',
+        'password' => 'db',
+        'host' => 'ddev-mxdrupal12-db',
+        'port' => '3306',
+        'prefix' => '',
+      ],
+    ],
+    'install_configure_form' => [
+      'site_name' => 'matrix',
+      'site_mail' => 'matrix@example.com',
+      'account' => [
+        'name' => 'installer',
+        'mail' => 'installer@example.com',
+        'pass' => ['pass1' => 'Password.1234', 'pass2' => 'Password.1234'],
+      ],
+      'enable_update_status_module' => NULL,
+      'enable_update_status_emails' => NULL,
+    ],
+  ],
+]);
+PHP
+php /tmp/install-drupal.php
 
 # A database update that exists in the project but has run nowhere, as it would
 # on a branch ahead of production. The module is installed first with only an
