@@ -6,6 +6,7 @@ an entry here is a deliberate act; profiles cannot invent new ones.
 """
 
 from ddev_sync.operations.base import ExecutionContext, OperationError
+from ddev_sync.operations.drush import DRUSH_PLACEHOLDER, resolve_drush
 from ddev_sync.operations.fake import DEFAULT_EMAIL_DOMAIN, parse_columns, value_sql
 from ddev_sync.operations.sanitize import (
     SANITIZE_OPERATIONS,
@@ -169,7 +170,8 @@ _ADMIN_DRIVERS: dict[str, list[str]] = {
     "typo3": ["vendor/bin/typo3", "backend:user:create"],
     "console": ["vendor/bin/typo3cms", "backend:createadmin"],
     "wp_cli": ["wp", "user", "create"],
-    "drush": ["vendor/bin/drush", "user:create"],
+    # `${DRUSH}` is `vendor/bin/dr` for drush 15+ (see operations/drush.py).
+    "drush": [DRUSH_PLACEHOLDER, "user:create"],
 }
 
 # A driver whose create command cannot make the account an administrator needs
@@ -186,7 +188,7 @@ _ADMIN_DRIVERS: dict[str, list[str]] = {
 # the role is exactly what this exists to prevent. It lives here rather than
 # in a profile's `setup.commands` so the user name is written once.
 _ADMIN_ROLE_COMMANDS: dict[str, list[str]] = {
-    "drush": ["vendor/bin/drush", "user:role:add"],
+    "drush": [DRUSH_PLACEHOLDER, "user:role:add"],
 }
 
 # The role the `drush` driver grants, unless the rule's `role` parameter says
@@ -239,6 +241,11 @@ _ALREADY_EXISTS: dict[str, tuple[str, ...]] = {
 }
 
 
+def _resolved(context: ExecutionContext, head: list[str]) -> list[str]:
+    """`head` with `${DRUSH}` replaced by this project's drush entrypoint."""
+    return [resolve_drush(context) if part == DRUSH_PLACEHOLDER else part for part in head]
+
+
 class CreateAdmin:
     """Create a local administrator so the developer can actually log in."""
 
@@ -255,7 +262,7 @@ class CreateAdmin:
         password = str(rule.params.get("password", LOCAL_ADMIN_PASSWORD))
         # Before anything runs, so a bad `role` does not leave an account made.
         role = self._role(rule) if driver in _ADMIN_ROLE_COMMANDS else None
-        argv = self._argv(driver, head, user, password)
+        argv = self._argv(driver, _resolved(context, head), user, password)
         # The framework CLI lives in the web container, not in this one; the
         # project root is translated onto the container's mount point and passed
         # as docker's `-w`.
@@ -302,7 +309,7 @@ class CreateAdmin:
         result = context.runner.run(
             web_command(
                 context.project,
-                [*_ADMIN_ROLE_COMMANDS[driver], role, user],
+                [*_resolved(context, _ADMIN_ROLE_COMMANDS[driver]), role, user],
                 workdir=context.project.root,
             )
         )

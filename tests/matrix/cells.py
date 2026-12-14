@@ -807,4 +807,32 @@ CELLS: tuple[Cell, ...] = (
             where="cid = 'matrix_marker'",
         ),
     ),
+    Cell(
+        name="mxdrupal12",
+        profile="drupal",
+        project_type="drupal",
+        docroot="web",
+        php_image="php:8.5-cli",
+        required_tables=("users_field_data",),
+        admin_user="ddev",
+        password_column=("users_field_data", "pass"),
+        production_url=None,
+        # `mxdrupal11`'s profile-shaped fields, verbatim: the profile is the
+        # same, and this cell exists to show its commands still hold on 12.
+        # No `truncated_tables` for the reasons given there.
+        # Not `mail`: the profile's sanitize rules rewrite it.
+        identity_column="name",
+        seeded_users=("alice", "bruno"),
+        fakes=(FakeCheck("users_field_data", "mail", "`uid` IN (11, 12)"),),
+        flush_marker=FlushMarker(
+            table="cache_default",
+            # `expire` -1 is Drupal's CACHE_PERMANENT, so only a flush removes it.
+            insert=(
+                "INSERT INTO cache_default "
+                "(cid, data, expire, created, serialized, tags, checksum) "
+                "VALUES ('matrix_marker', 'present', -1, 0, 0, '', 0)"
+            ),
+            where="cid = 'matrix_marker'",
+        ),
+    ),
 )

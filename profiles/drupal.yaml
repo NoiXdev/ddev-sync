@@ -80,10 +80,15 @@ sanitize:
       user: ddev
     - name: flush-cache
       operation: flush_cache
-      command: "vendor/bin/drush cache:rebuild"
+      command: "${DRUSH} cache:rebuild"
 
+# `${DRUSH}` is `vendor/bin/dr` when composer.lock has drush 15 or later
+# (drush 15 dropped its own `drush` entrypoint for Drupal's `dr`), and
+# `vendor/bin/drush` otherwise. `--no-interaction` rather than `--yes`: it is
+# the option both entrypoints document, and `updatedb`'s confirmation
+# defaults to yes.
 setup:
   commands:
     - run: "composer install --no-interaction"
-    - { run: "vendor/bin/drush updatedb --yes", allow_failure: true }
-    - run: "vendor/bin/drush cache:rebuild"
+    - { run: "${DRUSH} updatedb --no-interaction", allow_failure: true }
+    - run: "${DRUSH} cache:rebuild"

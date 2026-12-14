@@ -22,6 +22,7 @@ from typing import Any
 
 from ddev_sync.operations.base import ExecutionContext, OperationError
 from ddev_sync.operations.database import read_remote_credentials
+from ddev_sync.operations.drush import DRUSH_PLACEHOLDER, resolve_drush
 
 WP_TABLE_PREFIX_CONFIG_KEY = "database.wp_table_prefix"
 SYMFONY_USER_TABLE_CONFIG_KEY = "database.symfony_user_table"
@@ -241,6 +242,9 @@ def _substitutions(context: ExecutionContext) -> dict[str, Callable[[], str]]:
         # string, which is the same reason ${SYMFONY_USER_TABLE} needs no thunk
         # that does real work. ${WP_TABLE_PREFIX} is the one that shells out.
         PRODUCTION_URL_PLACEHOLDER: lambda: _resolve_production_url(context),
+        # `vendor/bin/dr` for drush 15+, `vendor/bin/drush` before; read from
+        # the local composer.lock once per run (see operations/drush.py).
+        DRUSH_PLACEHOLDER: lambda: resolve_drush(context),
     }
 
 

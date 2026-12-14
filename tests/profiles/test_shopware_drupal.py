@@ -89,7 +89,7 @@ def test_drupal_uses_drush_for_the_admin_and_cache() -> None:
     admin = next(entry for entry in rules("drupal") if entry["name"] == "local-admin")
     assert admin["driver"] == "drush"
     cache = next(entry for entry in rules("drupal") if entry["name"] == "flush-cache")
-    assert "drush" in cache["command"]
+    assert cache["command"] == "${DRUSH} cache:rebuild"
 
 
 def test_drupal_syncs_the_public_files_directory() -> None:
