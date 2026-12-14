@@ -263,6 +263,10 @@ class Cell:
     # read for each from the synced project's `.env`, exactly. Empty means the
     # cell pulls nothing and states nothing about it.
     pulled: tuple[tuple[str, str], ...] = ()
+    # What the matrix's own checks call drush through, stated per cell rather
+    # than asked of the engine, so the engine's choice is checked, not echoed:
+    # drush 15 dropped `vendor/bin/drush` for Drupal's `vendor/bin/dr`.
+    drush: str = "vendor/bin/drush"
 
 
 # Email only: the profile cannot know the project's name column, so it leaves
@@ -813,6 +817,7 @@ CELLS: tuple[Cell, ...] = (
         project_type="drupal",
         docroot="web",
         php_image="php:8.5-cli",
+        drush="vendor/bin/dr",
         required_tables=("users_field_data",),
         admin_user="ddev",
         password_column=("users_field_data", "pass"),

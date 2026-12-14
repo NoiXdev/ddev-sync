@@ -22,7 +22,7 @@ vendor/bin/drush site:install standard \
 # 10001 is added to the code afterwards. The dump taken from the local database
 # therefore carries version 10000 and lacks the table the update creates, and
 # the only thing that can bring it into existence after the sync is the
-# profile's own `drush updatedb --yes` - which is `allow_failure`, so its effect
+# profile's own `${DRUSH} updatedb` - which is `allow_failure`, so its effect
 # is the only evidence it ran.
 mkdir -p web/modules/custom/matrix_marker
 cat > web/modules/custom/matrix_marker/matrix_marker.info.yml <<'YML'

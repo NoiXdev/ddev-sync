@@ -638,7 +638,7 @@ def test_drupal_rules_rewrote_users_field_data_not_users(stack: Stack, cell: Cel
 
 
 def test_drush_updatedb_applied_the_pending_update(stack: Stack, cell: Cell) -> None:
-    # The claim: the profile's `vendor/bin/drush updatedb --yes` runs against
+    # The claim: the profile's `${DRUSH} updatedb --no-interaction` runs against
     # the real project and applies what production lacks. The install leaves
     # one update unapplied (see cells/mxdrupal11/install.sh): production's
     # recorded schema version for `matrix_marker` is 10000 while the code
@@ -660,7 +660,7 @@ def test_drush_updatedb_applied_the_pending_update(stack: Stack, cell: Cell) -> 
     )
     # Drupal's own bookkeeping agrees: the update is recorded as run.
     assert stack.sql(schema_version) == "i:10001;"
-    status = stack.web(["vendor/bin/drush", "updatedb:status"])
+    status = stack.web([cell.drush, "updatedb:status"])
     assert status.returncode == 0, f"stdout:\n{status.stdout}\n\nstderr:\n{status.stderr}"
     assert "No database updates required" in status.stdout + status.stderr, status.stdout
 
@@ -725,7 +725,7 @@ def test_the_drupal_admin_holds_the_administrator_role(stack: Stack, cell: Cell)
     # refused, and the role must still be (re)applied. Taking it away first, by
     # drush rather than SQL so Drupal's entity caches agree, is what makes the
     # row below evidence of this run and not a leftover of the first.
-    removed = stack.web(["vendor/bin/drush", "user:role:remove", "administrator", cell.admin_user])
+    removed = stack.web([cell.drush, "user:role:remove", "administrator", cell.admin_user])
     assert removed.returncode == 0, f"stdout:\n{removed.stdout}\n\nstderr:\n{removed.stderr}"
     assert stack.sql(roles) == "", "the role could not be taken away"
     again = stack.engine("--target", "production", "--steps", "sanitize", "--yes")
