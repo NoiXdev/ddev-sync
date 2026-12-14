@@ -1,14 +1,16 @@
-# A real Drupal, with its schema created by its own installer - including
-# users_field_data, the table profiles/drupal.yaml declares. Unconstrained,
-# because for this package composer's default is the newest *stable* release
-# (the 12.0.0 pre-releases are not considered), which is what a new project
-# gets today. drush comes from the project's dependencies, which is what the
-# profile's commands assume (`vendor/bin/drush`).
-composer create-project --no-interaction --prefer-dist drupal/recommended-project .
+# A real Drupal 11, with its schema created by its own installer - including
+# users_field_data, the table profiles/drupal.yaml declares. drush comes from
+# the project's dependencies, which is what the profile's commands assume
+# (`vendor/bin/drush`).
+#
+# Pinned to the major, not left to composer's newest stable: that became
+# 12.0.0, which needs PHP 8.5, and this cell's PHP 8.3 then could not even add
+# drush. Drupal 12 has a cell of its own, `mxdrupal12`.
+composer create-project --no-interaction --prefer-dist "drupal/recommended-project:^11" .
 composer require --no-interaction drush/drush
 
 vendor/bin/drush site:install standard \
-  --db-url=mysql://db:db@ddev-mxdrupal-db:3306/db \
+  --db-url=mysql://db:db@ddev-mxdrupal11-db:3306/db \
   --site-name=matrix \
   --account-name=installer \
   --account-pass=Password.1234 \
