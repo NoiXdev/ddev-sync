@@ -7,7 +7,11 @@
 # version, and the newest stable moving on must not move a cell with it.
 # Drupal 12 needs PHP 8.5, which is why this cell runs on php:8.5-cli.
 composer create-project --no-interaction --prefer-dist "drupal/recommended-project:^12" .
-composer require --no-interaction drush/drush
+# No stable drush installs beside Drupal 12 yet: 13.8 still wants Symfony 7
+# and Guzzle 7, while Drupal 12 brings Symfony 8 and Guzzle 8. Drush 15 is
+# the line for Drupal 12, and 15.0.0-rc1 is its only release so far, so the
+# cell takes that release candidate by name. Move to `^15` once 15.0.0 is out.
+composer require --no-interaction "drush/drush:15.0.0-rc1"
 
 vendor/bin/drush site:install standard \
   --db-url=mysql://db:db@ddev-mxdrupal12-db:3306/db \
