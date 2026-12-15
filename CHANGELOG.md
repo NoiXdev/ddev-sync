@@ -1,3 +1,10 @@
+## [0.1.0-rc.10](https://github.com/NoiXdev/ddev-sync/compare/v0.1.0-rc.9...v0.1.0-rc.10) (2026-12-15)
+
+
+### Features
+
+* **drupal:** call drush 15 through Drupal's dr entrypoint ([b22a6c9](https://github.com/NoiXdev/ddev-sync/commit/b22a6c9a2fca87b9813e5f83ba0b72f477a8914f))
+
 ## [0.1.0-rc.9](https://github.com/NoiXdev/ddev-sync/compare/v0.1.0-rc.8...v0.1.0-rc.9) (2026-12-10)
 
 
