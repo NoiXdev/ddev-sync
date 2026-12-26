@@ -5,9 +5,13 @@
 #
 # Pinned to the major, not left to composer's newest stable: that became
 # 12.0.0, which needs PHP 8.5, and this cell's PHP 8.3 then could not even add
-# drush. Drupal 12 comes with drush 15, which this profile does not call yet.
+# drush.
 composer create-project --no-interaction --prefer-dist "drupal/recommended-project:^11" .
-composer require --no-interaction drush/drush
+# drush pinned to 13 for the same reason: left open, composer took 15.0.1 as
+# soon as it was released (it supports Drupal 11.5), and 15 has no
+# `vendor/bin/drush`. This cell is the one that checks the profile on that
+# entrypoint; `mxdrupal12` checks it on drush 15's `vendor/bin/dr`.
+composer require --no-interaction "drush/drush:^13"
 
 vendor/bin/drush site:install standard \
   --db-url=mysql://db:db@ddev-mxdrupal11-db:3306/db \

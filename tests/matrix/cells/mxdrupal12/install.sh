@@ -8,15 +8,10 @@
 # version, and the newest stable moving on must not move a cell with it.
 # Drupal 12 needs PHP 8.5, which is why this cell runs on php:8.5-cli.
 composer create-project --no-interaction --prefer-dist "drupal/recommended-project:^12" .
-# No stable drush installs beside Drupal 12 yet: 13.8 still wants Symfony 7
-# and Guzzle 7, while Drupal 12 brings Symfony 8 and Guzzle 8. Drush 15 is
-# the line for Drupal 12, and 15.0.0-rc1 is its only release so far, so the
-# cell takes that release candidate by name. Its code generator dependency is
-# `^3.6 || ^4@dev`, and only the 4.x branch, unreleased, accepts Symfony 8; a
-# dependency's `@dev` lets nothing in, so the project root has to ask for that
-# branch itself. Move both to stable constraints once they are released.
-composer require --no-interaction \
-  "drush/drush:15.0.0-rc1" "chi-teck/drupal-code-generator:4.x-dev"
+# drush 13 does not install beside Drupal 12: it still wants Symfony 7 and
+# Guzzle 7, while Drupal 12 brings Symfony 8 and Guzzle 8. Drush 15 is the
+# line for Drupal 12, pinned to its major as Drupal is to 12.
+composer require --no-interaction "drush/drush:^15"
 
 # Drush 15 has no `site:install`, and the `install` that `dr` offers is
 # Drupal core's quick-start, which installs onto SQLite only. So the cell calls
