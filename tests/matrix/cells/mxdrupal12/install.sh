@@ -10,8 +10,13 @@
 composer create-project --no-interaction --prefer-dist "drupal/recommended-project:^12" .
 # drush 13 does not install beside Drupal 12: it still wants Symfony 7 and
 # Guzzle 7, while Drupal 12 brings Symfony 8 and Guzzle 8. Drush 15 is the
-# line for Drupal 12, pinned to its major as Drupal is to 12.
-composer require --no-interaction "drush/drush:^15"
+# line for Drupal 12, pinned to its major as Drupal is to 12. Its code
+# generator dependency is `^3.6 || ^4@dev`, and no release of it accepts
+# Symfony 8 yet (4.2.0, the newest, wants ^7.1); only the unreleased 4.x
+# branch does. A dependency's `@dev` lets nothing in, so the project root asks
+# for that branch itself. Move it to a stable constraint once one is released.
+composer require --no-interaction \
+  "drush/drush:^15" "chi-teck/drupal-code-generator:4.x-dev"
 
 # Drush 15 has no `site:install`, and the `install` that `dr` offers is
 # Drupal core's quick-start, which installs onto SQLite only. So the cell calls
